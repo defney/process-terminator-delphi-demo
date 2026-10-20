@@ -1,0 +1,10 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+	<Transactions>
+    <Transaction>2026/02/02 13:23:08.000.445,=C:\Users\delphi\Documents\Embarcadero\Studio\Projects\Unit1.pas</Transaction>
+    <Transaction>2026/10/16 09:25:30.711,=C:\Users\delphi\Documents\Embarcadero\Studio\Projects\Unit1.pas</Transaction>
+    <Transaction>2026/10/16 09:27:37.291,G:\Gemein-Alle\Verzeichnisse\Defne YAZICIOGLU\Process Killer\Unit1.dfm=C:\Users\delphi\Documents\Embarcadero\Studio\Projects\Unit1.dfm</Transaction>
+    <Transaction>2026/10/16 09:27:37.291,G:\Gemein-Alle\Verzeichnisse\Defne YAZICIOGLU\Process Killer\Unit1.pas=C:\Users\delphi\Documents\Embarcadero\Studio\Projects\Unit1.pas</Transaction>
+    <Transaction>2026/10/16 09:27:52.244,G:\Gemein-Alle\Verzeichnisse\Defne YAZICIOGLU\Process Killer\ProcessKiller.dproj=C:\Users\delphi\Documents\Embarcadero\Studio\Projects\Project1.dproj</Transaction>
+  </Transactions>
+</BorlandProject>

@@ -1,0 +1,171 @@
+unit Unit1;
+
+interface
+
+uses
+  Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,
+  Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.StdCtrls, System.JSON,System.IOUtils,
+  Winapi.TlHelp32;
+
+type
+  TForm1 = class(TForm)
+    btnApplyRules: TButton;
+    memoLog: TMemo;
+    procedure btnApplyRulesClick(Sender: TObject);
+  private
+    { Private declarations }
+  public
+    { Public declarations }
+  end;
+
+var
+  Form1: TForm1;
+
+implementation
+
+{$R *.dfm}
+function TerminateProcessesByName(
+  const ApplicationName: string;
+  out FoundCount: Integer;
+  out TerminatedCount: Integer
+): Boolean;
+var
+  SnapshotHandle: THandle;
+  ProcessEntry: TProcessEntry32;
+  ProcessHandle: THandle;
+begin
+  FoundCount := 0;
+  TerminatedCount := 0;
+  Result := False;
+
+  SnapshotHandle := CreateToolhelp32Snapshot(
+    TH32CS_SNAPPROCESS,
+    0
+  );
+
+  if SnapshotHandle = INVALID_HANDLE_VALUE then
+    Exit;
+
+  try
+    ProcessEntry.dwSize := SizeOf(ProcessEntry);
+
+    if Process32First(SnapshotHandle, ProcessEntry) then
+    begin
+      repeat
+        if SameText(ProcessEntry.szExeFile, ApplicationName) then
+        begin
+          Inc(FoundCount);
+
+          { Do not terminate this application itself. }
+          if ProcessEntry.th32ProcessID = GetCurrentProcessId then
+            Continue;
+
+          ProcessHandle := OpenProcess(
+            PROCESS_TERMINATE,
+            False,
+            ProcessEntry.th32ProcessID
+          );
+
+          if ProcessHandle <> 0 then
+          try
+            if TerminateProcess(ProcessHandle, 1) then
+              Inc(TerminatedCount);
+          finally
+            CloseHandle(ProcessHandle);
+          end;
+        end;
+      until not Process32Next(SnapshotHandle, ProcessEntry);
+    end;
+
+    Result := True;
+  finally
+    CloseHandle(SnapshotHandle);
+  end;
+end;
+
+procedure TForm1.btnApplyRulesClick(Sender: TObject);
+var
+  RulesFileName: string;
+  JsonText: string;
+  JsonValue: TJSONValue;
+  JsonObject: TJSONObject;
+  Rules: TJSONArray;
+  Rule: TJSONObject;
+  I: Integer;
+  ApplicationName: string;
+  ActionName: string;
+  FoundCount: Integer;
+  TerminatedCount: Integer;
+begin
+  memoLog.Clear;
+
+  RulesFileName := TPath.Combine(
+    ExtractFilePath(ParamStr(0)),
+    'rules.json'
+  );
+
+  if not FileExists(RulesFileName) then
+  begin
+    memoLog.Lines.Add('rules.json was not found.');
+    Exit;
+  end;
+
+  JsonValue := nil;
+
+  try
+    JsonText := TFile.ReadAllText(RulesFileName, TEncoding.UTF8);
+    JsonValue := TJSONObject.ParseJSONValue(JsonText);
+
+    if not (JsonValue is TJSONObject) then
+    begin
+      memoLog.Lines.Add('Invalid JSON format.');
+      Exit;
+    end;
+
+    JsonObject := JsonValue as TJSONObject;
+    Rules := JsonObject.GetValue('rules') as TJSONArray;
+
+    if not Assigned(Rules) then
+    begin
+      memoLog.Lines.Add('No rules array found.');
+      Exit;
+    end;
+
+    for I := 0 to Rules.Count - 1 do
+    begin
+      Rule := Rules.Items[I] as TJSONObject;
+
+      ApplicationName := Rule.GetValue<string>('application');
+      ActionName := Rule.GetValue<string>('action');
+
+      if SameText(ActionName, 'Terminate') then
+      begin
+        TerminateProcessesByName(
+          ApplicationName,
+          FoundCount,
+          TerminatedCount
+        );
+
+        if FoundCount = 0 then
+          memoLog.Lines.Add(
+            'Not running: ' + ApplicationName
+          )
+        else if TerminatedCount > 0 then
+          memoLog.Lines.Add(
+            'Terminated: ' + ApplicationName
+          )
+        else
+          memoLog.Lines.Add(
+            'Could not terminate: ' + ApplicationName
+          );
+      end;
+    end;
+
+  except
+    on E: Exception do
+      memoLog.Lines.Add('Error: ' + E.Message);
+  end;
+
+  JsonValue.Free;
+end;
+end.

@@ -1,0 +1,100 @@
+unit Unit1;
+
+interface
+
+uses
+  Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,
+  Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.StdCtrls, System.JSON,System.IOUtils;
+
+type
+  TForm1 = class(TForm)
+    btnApplyRules: TButton;
+    memoLog: TMemo;
+    procedure btnApplyRulesClick(Sender: TObject);
+  private
+    { Private declarations }
+  public
+    { Public declarations }
+  end;
+
+var
+  Form1: TForm1;
+
+implementation
+
+{$R *.dfm}
+
+procedure TForm1.btnApplyRulesClick(Sender: TObject);
+var
+  RulesFileName: string;
+  JsonText: string;
+  JsonValue: TJSONValue;
+  JsonObject: TJSONObject;
+  Rules: TJSONArray;
+  Rule: TJSONObject;
+  I: Integer;
+  ApplicationName: string;
+  ActionName: string;
+  Description: string;
+begin
+  memoLog.Clear;
+
+  RulesFileName := TPath.Combine(
+    ExtractFilePath(ParamStr(0)),
+    'rules.json'
+  );
+
+  if not FileExists(RulesFileName) then
+  begin
+    memoLog.Lines.Add('rules.json was not found.');
+    Exit;
+  end;
+
+  JsonValue := nil;
+
+  try
+    JsonText := TFile.ReadAllText(RulesFileName, TEncoding.UTF8);
+    JsonValue := TJSONObject.ParseJSONValue(JsonText);
+
+    if not (JsonValue is TJSONObject) then
+    begin
+      memoLog.Lines.Add('Invalid JSON format.');
+      Exit;
+    end;
+
+    JsonObject := JsonValue as TJSONObject;
+    Rules := JsonObject.GetValue('rules') as TJSONArray;
+
+    if not Assigned(Rules) then
+    begin
+      memoLog.Lines.Add('No rules array found.');
+      Exit;
+    end;
+
+    memoLog.Lines.Add('Rules loaded: ' + Rules.Count.ToString);
+    memoLog.Lines.Add('');
+
+    for I := 0 to Rules.Count - 1 do
+    begin
+      Rule := Rules.Items[I] as TJSONObject;
+
+      ApplicationName := Rule.GetValue<string>('application');
+      ActionName := Rule.GetValue<string>('action');
+      Description := Rule.GetValue<string>('description');
+
+      memoLog.Lines.Add(
+        ApplicationName + ' | ' +
+        ActionName + ' | ' +
+        Description
+      );
+    end;
+
+  except
+    on E: Exception do
+      memoLog.Lines.Add('Error: ' + E.Message);
+  end;
+
+  JsonValue.Free;
+end;
+
+end.

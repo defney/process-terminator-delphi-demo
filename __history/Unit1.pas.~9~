@@ -1,0 +1,258 @@
+unit Unit1;
+
+interface
+
+uses
+  Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,
+  Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.StdCtrls, System.JSON,System.IOUtils,
+  Winapi.TlHelp32;
+
+type
+  TForm1 = class(TForm)
+    btnApplyRules: TButton;
+    memoLog: TMemo;
+    procedure btnApplyRulesClick(Sender: TObject);
+  private
+    { Private declarations }
+  public
+    { Public declarations }
+  end;
+
+var
+  Form1: TForm1;
+
+implementation
+
+{$R *.dfm}
+function TryParseIsoDate(
+    const Value: string;
+    out DateValue: TDateTime
+  ): Boolean;
+  var
+    YearNumber: Integer;
+    MonthNumber: Integer;
+    DayNumber: Integer;
+  begin
+    Result := False;
+
+    if Length(Value) <> 10 then
+      Exit;
+
+    if (Value[5] <> '-') or (Value[8] <> '-') then
+      Exit;
+
+    if not TryStrToInt(Copy(Value, 1, 4), YearNumber) then
+      Exit;
+
+    if not TryStrToInt(Copy(Value, 6, 2), MonthNumber) then
+      Exit;
+
+    if not TryStrToInt(Copy(Value, 9, 2), DayNumber) then
+      Exit;
+
+    Result := TryEncodeDate(
+      YearNumber,
+      MonthNumber,
+      DayNumber,
+      DateValue
+    );
+
+end;
+         function TerminateProcessesByName(
+  const ApplicationName: string;
+  out FoundCount: Integer;
+  out TerminatedCount: Integer
+): Boolean;
+var
+  SnapshotHandle: THandle;
+  ProcessEntry: TProcessEntry32;
+  ProcessHandle: THandle;
+begin
+  FoundCount := 0;
+  TerminatedCount := 0;
+  Result := False;
+
+  SnapshotHandle := CreateToolhelp32Snapshot(
+    TH32CS_SNAPPROCESS,
+    0
+  );
+
+  if SnapshotHandle = INVALID_HANDLE_VALUE then
+    Exit;
+
+  try
+    ProcessEntry.dwSize := SizeOf(ProcessEntry);
+
+    if Process32First(SnapshotHandle, ProcessEntry) then
+    begin
+      repeat
+        if SameText(ProcessEntry.szExeFile, ApplicationName) then
+        begin
+          Inc(FoundCount);
+
+          { Do not terminate this application itself. }
+          if ProcessEntry.th32ProcessID = GetCurrentProcessId then
+            Continue;
+
+          ProcessHandle := OpenProcess(
+            PROCESS_TERMINATE,
+            False,
+            ProcessEntry.th32ProcessID
+          );
+
+          if ProcessHandle <> 0 then
+          try
+            if TerminateProcess(ProcessHandle, 1) then
+              Inc(TerminatedCount);
+          finally
+            CloseHandle(ProcessHandle);
+          end;
+        end;
+      until not Process32Next(SnapshotHandle, ProcessEntry);
+    end;
+
+    Result := True;
+  finally
+    CloseHandle(SnapshotHandle);
+  end;
+end;
+procedure TForm1.btnApplyRulesClick(Sender: TObject);
+var
+  RulesFileName: string;
+  JsonText: string;
+  JsonValue: TJSONValue;
+  JsonObject: TJSONObject;
+  Rules: TJSONArray;
+  Rule: TJSONObject;
+  I: Integer;
+  ApplicationName: string;
+  ActionName: string;
+  Description: string;
+  ValidUntilValue: TJSONValue;
+  ValidUntilText: string;
+  ValidUntilDate: TDateTime;
+  FoundCount: Integer;
+  TerminatedCount: Integer;
+begin
+  memoLog.Clear;
+
+  RulesFileName := TPath.Combine(
+    ExtractFilePath(ParamStr(0)),
+    'rules.json'
+  );
+
+  if not FileExists(RulesFileName) then
+  begin
+    memoLog.Lines.Add('rules.json was not found.');
+    Exit;
+  end;
+
+  JsonValue := nil;
+
+  try
+    JsonText := TFile.ReadAllText(RulesFileName, TEncoding.UTF8);
+    JsonValue := TJSONObject.ParseJSONValue(JsonText);
+
+    if not (JsonValue is TJSONObject) then
+    begin
+      memoLog.Lines.Add('Invalid JSON format.');
+      Exit;
+    end;
+
+    JsonObject := JsonValue as TJSONObject;
+    Rules := JsonObject.GetValue('rules') as TJSONArray;
+
+    if not Assigned(Rules) then
+    begin
+      memoLog.Lines.Add('No rules array found.');
+      Exit;
+    end;
+
+    memoLog.Lines.Add('Rules loaded: ' + Rules.Count.ToString);
+    memoLog.Lines.Add('');
+
+    for I := 0 to Rules.Count - 1 do
+    begin
+      Rule := Rules.Items[I] as TJSONObject;
+
+      ApplicationName := Rule.GetValue<string>('application');
+      ActionName := Rule.GetValue<string>('action');
+      Description := Rule.GetValue<string>('description');
+      ValidUntilValue := Rule.GetValue('valid_until');
+      ValidUntilText := '';
+
+      if Assigned(ValidUntilValue) and
+         not (ValidUntilValue is TJSONNull) then
+        ValidUntilText := ValidUntilValue.Value;
+
+      if ValidUntilText <> '' then
+      begin
+        if not TryParseIsoDate(ValidUntilText, ValidUntilDate) then
+        begin
+          memoLog.Lines.Add(
+            'Skipped (invalid expiry date): ' + ApplicationName
+          );
+          Continue;
+        end;
+
+        if Trunc(ValidUntilDate) < Trunc(Date) then
+        begin
+          memoLog.Lines.Add(
+            'Skipped (expired): ' + ApplicationName
+          );
+          Continue;
+        end;
+      end;
+
+if SameText(ActionName, 'Terminate') then
+begin
+  if TerminateProcessesByName(
+    ApplicationName,
+    FoundCount,
+    TerminatedCount
+  ) then
+  begin
+    if FoundCount = 0 then
+      memoLog.Lines.Add(
+        'Not running: ' + ApplicationName
+      )
+    else if TerminatedCount > 0 then
+      memoLog.Lines.Add(
+        'Terminated: ' + ApplicationName +
+        ' | Count: ' + TerminatedCount.ToString
+      )
+    else
+      memoLog.Lines.Add(
+        'Found but could not terminate: ' + ApplicationName
+      );
+  end
+  else
+    memoLog.Lines.Add(
+      'Could not read running processes.'
+    );
+end
+else if SameText(ActionName, 'Allow') then
+begin
+  memoLog.Lines.Add(
+    'Allowed: ' + ApplicationName
+  );
+end
+else
+begin
+  memoLog.Lines.Add(
+    'Unknown action for: ' + ApplicationName
+  );
+end;
+
+    end;  { closes: for I := 0 to Rules.Count - 1 do }
+
+  except
+    on E: Exception do
+      memoLog.Lines.Add('Error: ' + E.Message);
+  end;
+
+
+  JsonValue.Free;
+end;
+
+end.

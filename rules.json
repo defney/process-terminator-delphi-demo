@@ -1,0 +1,175 @@
+{"test_context": {
+    "user": "delphi",
+    "groups": ["Developers", "IT-Support"]
+  },
+  "rules": [
+    {
+      "application": "msedge.exe",
+      "action": "Terminate",
+      "scope": "General",
+      "priority": 10,
+      "description": "Edge is restricted by the general policy"
+    },
+    {
+      "application": "msedge.exe",
+      "action": "Allow",
+      "scope": "Group",
+      "target": "IT-Support",
+      "priority": 20,
+      "description": "IT Support may use Edge"
+    },
+    {
+      "application": "msedge.exe",
+      "action": "Allow",
+      "scope": "User",
+      "target": "delphi",
+      "priority": 30,
+      "description": "Personal exception for delphi"
+    },
+    {
+      "application": "firefox.exe",
+      "action": "Terminate",
+      "scope": "General",
+      "priority": 10,
+      "description": "Firefox is restricted by the general policy"
+    },
+    {
+      "application": "firefox.exe",
+      "action": "Allow",
+      "scope": "Group",
+      "target": "Developers",
+      "priority": 20,
+      "description": "Developers may use Firefox"
+    },
+    {
+      "application": "TeamViewer.exe",
+      "action": "Terminate",
+      "scope": "General",
+      "priority": 50,
+      "description": "Remote-control application is restricted"
+    },
+    {
+      "application": "teamviewer_handler.exe",
+      "action": "Terminate",
+      "scope": "General",
+      "priority": 50,
+      "description": "TeamViewer handler is restricted"
+    },
+    {
+      "application": "AnyDesk.exe",
+      "action": "Terminate",
+      "scope": "General",
+      "priority": 50,
+      "description": "AnyDesk is restricted"
+    },
+    {
+      "application": "procexp.exe",
+      "action": "Terminate",
+      "scope": "General",
+      "priority": 40,
+      "description": "Process Explorer is restricted"
+    },
+    {
+      "application": "procexp64.exe",
+      "action": "Terminate",
+      "scope": "General",
+      "priority": 40,
+      "description": "Process Explorer 64-bit is restricted"
+    },
+    {
+      "application": "taskmgr.exe",
+      "action": "Terminate",
+      "scope": "General",
+      "priority": 40,
+      "description": "Task Manager is restricted"
+    },
+    {
+      "application": "cmd.exe",
+      "action": "Terminate",
+      "scope": "Group",
+      "target": "StandardUsers",
+      "priority": 25,
+      "description": "Command Prompt is restricted for standard users"
+    },
+    {
+      "application": "powershell.exe",
+      "action": "Terminate",
+      "scope": "Group",
+      "target": "StandardUsers",
+      "priority": 25,
+      "description": "PowerShell is restricted for standard users"
+    },
+    {
+      "application": "WindowsTerminal.exe",
+      "action": "Terminate",
+      "scope": "Group",
+      "target": "StandardUsers",
+      "priority": 25,
+      "description": "Windows Terminal is restricted for standard users"
+    },
+    {
+      "application": "regedit.exe",
+      "action": "Terminate",
+      "scope": "General",
+      "priority": 35,
+      "description": "Registry Editor is restricted"
+    },
+    {
+      "application": "mstsc.exe",
+      "action": "Terminate",
+      "scope": "General",
+      "priority": 35,
+      "description": "Remote Desktop client is restricted"
+    },
+    {
+      "application": "putty.exe",
+      "action": "Terminate",
+      "scope": "General",
+      "priority": 30,
+      "description": "PuTTY is restricted"
+    },
+    {
+      "application": "chrome.exe",
+      "action": "Terminate",
+      "scope": "General",
+      "priority": 10,
+      "description": "Chrome is restricted by the general policy"
+    },
+    {
+      "application": "notepad.exe",
+      "action": "Allow",
+      "scope": "General",
+      "priority": 1,
+      "description": "Notepad is allowed"
+    },
+    {
+      "application": "calc.exe",
+      "action": "Allow",
+      "scope": "General",
+      "priority": 1,
+      "description": "Calculator is allowed"
+    },
+    {
+      "application": "explorer.exe",
+      "action": "Allow",
+      "scope": "General",
+      "priority": 100,
+      "description": "Windows Explorer is explicitly allowed"
+    },
+    {
+  "application": "mspaint.exe",
+  "action": "Allow",
+  "scope": "General",
+  "priority": 1,
+  "description": "Paint is generally allowed"
+},
+{
+  "application": "mspaint.exe",
+  "action": "Terminate",
+  "scope": "User",
+  "target": "delphi",
+  "priority": 50,
+  "description": "Paint is blocked specifically for delphi"
+}
+  ]
+}
